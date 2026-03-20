@@ -3,64 +3,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vaibhav AI - Pro BG Remover</title>
-    <script src="https://sdk.cc-embed.adobe.com/v1/CCEverywhere.js"></script>
+    <title>Vaibhav Live Wallpapers - Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #020617; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); }
+        .vid-card { transition: transform 0.3s ease, border-color 0.3s ease; }
+        .vid-card:hover { transform: scale(1.02); border-color: #3b82f6; }
+    </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
+<body class="text-white selection:bg-blue-500">
 
-    <div class="max-w-md w-full bg-gray-800 border border-gray-700 p-8 rounded-3xl shadow-2xl text-center">
-        <h1 class="text-3xl font-bold text-blue-500 mb-2">Adobe AI Remover</h1>
-        <p class="text-gray-400 mb-8">Professional HD Background Removal</p>
+    <header class="p-6 text-center border-b border-slate-800 sticky top-0 glass z-50">
+        <h1 class="text-3xl font-black bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent tracking-tighter">
+            VAIBHAV LIVE
+        </h1>
+        
+        <div class="mt-4 flex max-w-md mx-auto bg-slate-800/50 rounded-2xl px-4 py-2 border border-slate-700 focus-within:border-blue-500 transition-all">
+            <input type="text" id="searchQuery" placeholder="Search Wallpapers..." class="bg-transparent w-full outline-none text-sm text-slate-200">
+            <button onclick="fetchWallpapers()" class="text-blue-400 font-bold ml-2 hover:text-blue-300">GO</button>
+        </div>
+    </header>
 
-        <div id="container" class="space-y-6">
-            <div class="border-2 border-dashed border-gray-600 rounded-xl p-10 hover:border-blue-500 transition-all">
-                <input type="file" id="fileInput" class="hidden" accept="image/*">
-                <button onclick="document.getElementById('fileInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold w-full shadow-lg">
-                    Upload & Remove BG
-                </button>
-            </div>
-            <p class="text-xs text-gray-500 italic">Powered by Vaibhav FF 01 & Adobe SDK</p>
+    <div class="flex gap-3 py-6 overflow-x-auto px-6 no-scrollbar justify-start md:justify-center">
+        <button onclick="fetchWallpapers('Gaming')" class="whitespace-nowrap bg-slate-800 hover:bg-blue-600 px-6 py-2 rounded-full text-xs font-bold transition-all border border-slate-700">GAMING</button>
+        <button onclick="fetchWallpapers('Anime')" class="whitespace-nowrap bg-slate-800 hover:bg-blue-600 px-6 py-2 rounded-full text-xs font-bold transition-all border border-slate-700">ANIME</button>
+        <button onclick="fetchWallpapers('Cyberpunk')" class="whitespace-nowrap bg-slate-800 hover:bg-blue-600 px-6 py-2 rounded-full text-xs font-bold transition-all border border-slate-700">CYBERPUNK</button>
+        <button onclick="fetchWallpapers('Nature')" class="whitespace-nowrap bg-slate-800 hover:bg-blue-600 px-6 py-2 rounded-full text-xs font-bold transition-all border border-slate-700">NATURE</button>
+        <button onclick="fetchWallpapers('Abstract')" class="whitespace-nowrap bg-slate-800 hover:bg-blue-600 px-6 py-2 rounded-full text-xs font-bold transition-all border border-slate-700">ABSTRACT</button>
+    </div>
+
+    <div id="gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-4">
         </div>
 
-        <div id="sdk-root"></div>
+    <div id="loader" class="text-center py-20">
+        <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-blue-500"></div>
+        <p class="text-slate-500 text-xs mt-4">Fetching Wallpapers...</p>
     </div>
 
     <script>
-        // AAPKI API KEY YAHAN DALEIN
-        const ADOBE_KEY = "C60be85e497a49d49436cbbf6f95a6e3";
+        // Aapki API Key yahan set hai
+        const PEXELS_KEY = 'CxiLd0tBTZ3TVJxSVs6kgJtovkFRKOVOPwvwL1hu93iuHrbMNHfxTvBi';
+        const gallery = document.getElementById('gallery');
+        const loader = document.getElementById('loader');
 
-        (async () => {
-            const ccEverywhere = await window.CCEverywhere.initialize({
-                clientId: ADOBE_KEY,
-                appName: "VaibhavBGRemover",
+        async function fetchWallpapers(query = 'Dark Mobile Wallpaper') {
+            const searchVal = document.getElementById('searchQuery').value;
+            const finalQuery = searchVal || query;
+            
+            gallery.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                const res = await fetch(`https://api.pexels.com/videos/search?query=${finalQuery}&per_page=30&orientation=portrait`, {
+                    headers: { Authorization: PEXELS_KEY }
+                });
+                const data = await res.json();
+                renderVideos(data.videos);
+            } catch (err) {
+                console.error("Error fetching data:", err);
+                gallery.innerHTML = '<p class="text-red-400 col-span-full text-center">API Error! Try again later.</p>';
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function renderVideos(videos) {
+            if (videos.length === 0) {
+                gallery.innerHTML = '<p class="text-slate-500 col-span-full text-center">No wallpapers found.</p>';
+                return;
+            }
+
+            videos.forEach(v => {
+                const sdFile = v.video_files.find(f => f.quality === 'sd') || v.video_files[0];
+                const hdFile = v.video_files.find(f => f.width > 1000) || sdFile;
+
+                const card = `
+                    <div class="vid-card relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 aspect-[9/16] shadow-xl group">
+                        <video class="w-full h-full object-cover" autoplay muted loop playsinline>
+                            <source src="${sdFile.link}" type="video/mp4">
+                        </video>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
+                            <button onclick="downloadFile('${hdFile.link}')" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl text-xs font-bold shadow-2xl transition-all active:scale-95">
+                                DOWNLOAD HD
+                            </button>
+                        </div>
+                    </div>
+                `;
+                gallery.innerHTML += card;
             });
+        }
 
-            document.getElementById('fileInput').addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
+        function downloadFile(url) {
+            // New window me open karega taaki user asani se save kar sake
+            window.open(url, '_blank');
+        }
 
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    // Adobe Quick Action for Background Removal
-                    ccEverywhere.openQuickAction({
-                        id: 'image-remove-background',
-                        inputParams: {
-                            assetType: 'image',
-                            asset: reader.result, // Base64 image
-                        },
-                        callbacks: {
-                            onCancel: () => console.log('User cancelled'),
-                            onPublish: (publishParams) => {
-                                console.log('Image Saved!', publishParams.asset[0].data);
-                                // Isme aap download logic ya preview dikha sakte hain
-                            },
-                        },
-                    });
-                };
-                reader.readAsDataURL(file);
-            });
-        })();
+        // Default Load
+        fetchWallpapers();
     </script>
 </body>
 </html>
